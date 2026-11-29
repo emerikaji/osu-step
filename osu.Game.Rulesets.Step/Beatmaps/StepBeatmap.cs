@@ -33,6 +33,11 @@ namespace osu.Game.Rulesets.Step.Beatmaps
             Stages.Add(defaultStage);
         }
 
+        public StepBeatmap()
+            : this(new StageDefinition(4))
+        {
+        }
+
         public override IEnumerable<BeatmapStatistic> GetStatistics()
         {
             int notes = HitObjects.Count(s => s is Note);

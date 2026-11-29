@@ -528,12 +528,22 @@ namespace osu.Game.Rulesets.Step
 
             int rollCount = 0;
             int mineCount = 0;
+            bool isNative = false;
 
             if (!string.IsNullOrEmpty(beatmapInfo.Hash) && StepBeatmapConverter.ObjectCountsByHash.TryGetValue(beatmapInfo.Hash, out var counts))
             {
                 rollCount = counts.Rolls;
                 mineCount = mods.Any(m => m is StepModNoMines) ? 0 : counts.Mines;
+                isNative = counts.IsNative;
             }
+
+            yield return new RulesetBeatmapAttribute("Native Chart", @"NT", isNative ? 1 : 0, isNative ? 1 : 0, 1)
+            {
+                ValueFormat = "0",
+                Description = isNative
+                    ? "This beatmap is natively formatted for osu!step / osu!mania."
+                    : "This beatmap is converted from another ruleset."
+            };
 
             yield return new RulesetBeatmapAttribute("Rolls", @"RL", rollCount, rollCount, Math.Max(10, rollCount))
             {

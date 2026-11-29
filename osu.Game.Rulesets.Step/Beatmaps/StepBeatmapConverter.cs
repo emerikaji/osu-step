@@ -51,7 +51,7 @@ namespace osu.Game.Rulesets.Step.Beatmaps
         /// <summary>
         /// Static object cache to add new statistics.
         /// </summary>
-        public static readonly Dictionary<string, (int Rolls, int Mines)> ObjectCountsByHash = new Dictionary<string, (int, int)>();
+        public static readonly Dictionary<string, (int Rolls, int Mines, bool IsNative)> ObjectCountsByHash = new Dictionary<string, (int, int, bool)>();
 
         // Internal for testing purposes
         internal readonly LegacyRandom Random;
@@ -239,7 +239,10 @@ namespace osu.Game.Rulesets.Step.Beatmaps
 
             // Only inject pattern-based mines on Mode: 0 (osu!standard) converts
             if (IsForCurrentRuleset || converted.HitObjects.Count == 0)
+            {
+                recordBeatmapStats(original, converted, IsForCurrentRuleset);
                 return converted;
+            }
 
             var minesToAdd = new List<MineNote>();
 
@@ -342,16 +345,20 @@ namespace osu.Game.Rulesets.Step.Beatmaps
                 converted.HitObjects.Sort((a, b) => a.StartTime.CompareTo(b.StartTime));
             }
 
-            if (!string.IsNullOrEmpty(original.BeatmapInfo?.Hash))
-            {
-                int rolls = converted.HitObjects.OfType<RollNote>().Count();
-                int mines = converted.HitObjects.OfType<MineNote>().Count();
-                ObjectCountsByHash[original.BeatmapInfo.Hash] = (rolls, mines);
-            }
+            recordBeatmapStats(original, converted, false);
 
             return converted;
         }
 
+        private static void recordBeatmapStats(IBeatmap original, Beatmap<ManiaHitObject> converted, bool isNative)
+        {
+            if (string.IsNullOrEmpty(original.BeatmapInfo?.Hash))
+                return;
+
+            int rolls = converted.HitObjects.OfType<RollNote>().Count();
+            int mines = converted.HitObjects.OfType<MineNote>().Count();
+            ObjectCountsByHash[original.BeatmapInfo.Hash] = (rolls, mines, isNative);
+        }
 
         private readonly LimitedCapacityQueue<double> prevNoteTimes = new LimitedCapacityQueue<double>(max_notes_for_density);
         private double density = int.MaxValue;
