@@ -7,6 +7,7 @@ using System.Linq;
 using osu.Game.Rulesets.Difficulty;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.Step.Mods;
 using osu.Game.Scoring;
 
 namespace osu.Game.Rulesets.Step.Difficulty
@@ -26,23 +27,34 @@ namespace osu.Game.Rulesets.Step.Difficulty
         {
         }
 
-        protected override PerformanceAttributes CreatePerformanceAttributes(ScoreInfo score, DifficultyAttributes attributes)
+        protected override PerformanceAttributes CreatePerformanceAttributes(IScoreInfo score, Mod[] mods, DifficultyAttributes attributes)
         {
-            var maniaAttributes = (ManiaDifficultyAttributes)attributes;
+            var maniaAttributes = attributes as ManiaDifficultyAttributes
+                                  ?? throw new ArgumentException($"Expected {nameof(ManiaDifficultyAttributes)}, got {attributes.GetType().Name}.", nameof(attributes));
 
-            countPerfect = score.Statistics.GetValueOrDefault(HitResult.Perfect);
-            countGreat = score.Statistics.GetValueOrDefault(HitResult.Great);
-            countGood = score.Statistics.GetValueOrDefault(HitResult.Good);
-            countOk = score.Statistics.GetValueOrDefault(HitResult.Ok);
-            countMeh = score.Statistics.GetValueOrDefault(HitResult.Meh);
-            countMiss = Math.Max(0, score.Statistics.GetValueOrDefault(HitResult.Miss));
+            var stats = score.Statistics ?? new Dictionary<HitResult, int>();
+
+            int perfect = stats.GetValueOrDefault(HitResult.Perfect);
+            int great = stats.GetValueOrDefault(HitResult.Great);
+            int good = stats.GetValueOrDefault(HitResult.Good);
+            int ok = stats.GetValueOrDefault(HitResult.Ok);
+            int meh = stats.GetValueOrDefault(HitResult.Meh);
+            int miss = Math.Max(0, stats.GetValueOrDefault(HitResult.Miss));
+
+            // Prefer local values (or pass them explicitly) instead of mutating shared fields.
+            countPerfect = perfect;
+            countGreat = great;
+            countGood = good;
+            countOk = ok;
+            countMeh = meh;
+            countMiss = miss;
             scoreAccuracy = Math.Clamp(calculateCustomAccuracy(), 0, 1);
 
             double multiplier = 1.0;
 
-            if (score.Mods.Any(m => m is ModNoFail))
+            if (mods.Any(m => m is ManiaModNoFail or ModNoFail))
                 multiplier *= 0.75;
-            if (score.Mods.Any(m => m is ModEasy))
+            if (mods.Any(m => m is ManiaModEasy or ModEasy))
                 multiplier *= 0.5;
 
             double difficultyValue = computeDifficultyValue(maniaAttributes);
@@ -51,7 +63,7 @@ namespace osu.Game.Rulesets.Step.Difficulty
             return new ManiaPerformanceAttributes
             {
                 Difficulty = difficultyValue,
-                Total = totalValue
+                Total = totalValue,
             };
         }
 
